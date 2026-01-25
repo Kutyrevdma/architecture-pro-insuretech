@@ -1,0 +1,51 @@
+prometheus:
+  url: http://prometheus-kube-prometheus-prometheus.default.svc.cluster.local
+  port: 9090
+
+rules:
+  default: false
+  custom:
+  - seriesQuery: 'http_requests_total{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace: {resource: "namespace"}
+        pod: {resource: "pod"}
+    name:
+      matches: "^(.*)_total"
+      as: "http_requests_per_second"
+    metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[1m])) by (<<.GroupBy>>)'
+
+resourceRules:
+  cpu:
+    containerQuery: |
+      sum by (<<.GroupBy>>) (
+        irate(container_cpu_usage_seconds_total{container!="",pod!="",<<.LabelMatchers>>}[5m])
+      )
+    nodeQuery: |
+      sum by (<<.GroupBy>>) (
+        irate(node_cpu_seconds_total{mode!="idle",mode!="iowait",mode!="steal",<<.LabelMatchers>>}[5m])
+      )
+    resources:
+      overrides:
+        node: {resource: "node"}
+        namespace: {resource: "namespace"}
+        pod: {resource: "pod"}
+    containerLabel: container
+  memory:
+    containerQuery: |
+      sum by (<<.GroupBy>>) (
+        container_memory_working_set_bytes{container!="",pod!="",<<.LabelMatchers>>}
+      )
+    nodeQuery: |
+      sum by (<<.GroupBy>>) (
+        node_memory_MemTotal_bytes{<<.LabelMatchers>>} -
+        node_memory_MemAvailable_bytes{<<.LabelMatchers>>}
+      )
+    resources:
+      overrides:
+        node: {resource: "node"}
+        namespace: {resource: "namespace"}
+        pod: {resource: "pod"}
+    containerLabel: container
+  window: 5m
+

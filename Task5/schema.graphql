@@ -1,0 +1,134 @@
+# GraphQL Schema для сервиса client-info
+
+"""
+Схема покрывает все операции исходного REST API:
+- GET /v1/clients/{id}
+- GET /v1/clients/{id}/documents
+- GET /v1/clients/{id}/relatives
+"""
+
+schema {
+  query: Query
+}
+
+"""
+Клиент — основная сущность, содержащая информацию о пользователе.
+Поля определены строго по Swagger definition: Client.
+"""
+type Client {
+  """Уникальный идентификатор клиента (Swagger: Client.id: string)"""
+  id: ID!
+
+  """Имя клиента (Swagger: Client.name: string)"""
+  name: String
+
+  """Возраст клиента (Swagger: Client.age: integer)"""
+  age: Int
+
+  """
+  Документы клиента.
+  Эквивалент REST: GET /clients/{id}/documents
+  Опциональное поле — данные запрашиваются и резолвятся только если поле указано в query.
+  """
+  documents: [Document!]!
+
+  """
+  Родственники клиента.
+  Эквивалент REST: GET /clients/{id}/relatives
+  Опциональное поле — данные запрашиваются и резолвятся только если поле указано в query.
+  """
+  relatives: [Relative!]!
+}
+
+"""
+Документ клиента.
+Поля определены строго по Swagger definition: Document.
+"""
+type Document {
+  """Уникальный идентификатор документа (Swagger: Document.id: string)"""
+  id: ID!
+
+  """Тип документа (Swagger: Document.type: string)"""
+  type: String
+
+  """Номер документа (Swagger: Document.number: string)"""
+  number: String
+
+  """Дата выдачи документа (Swagger: Document.issueDate: string)"""
+  issueDate: String
+
+  """Дата истечения срока действия (Swagger: Document.expiryDate: string)"""
+  expiryDate: String
+}
+
+"""
+Родственник клиента.
+Поля определены строго по Swagger definition: Relative.
+"""
+type Relative {
+  """Уникальный идентификатор родственника (Swagger: Relative.id: string)"""
+  id: ID!
+
+  """Тип родства (Swagger: Relative.relationType: string)"""
+  relationType: String
+
+  """Имя родственника (Swagger: Relative.name: string)"""
+  name: String
+
+  """Возраст родственника (Swagger: Relative.age: integer)"""
+  age: Int
+}
+
+"""
+Корневой тип Query — запросы для получения данных.
+Набор запросов выбран так, чтобы 1) покрыть REST операции, 2) поддержать поэтапную миграцию.
+"""
+type Query {
+  """
+  Получить клиента по ID.
+  Эквивалент REST: GET /clients/{id}
+
+  Пример (только базовые поля):
+  query {
+    client(id: "123") { id name age }
+  }
+
+  Пример (клиент + связанные объекты за один запрос):
+  query {
+    client(id: "123") {
+      id
+      name
+      documents { id type number }
+      relatives { id relationType name }
+    }
+  }
+  """
+  client(
+    """ID клиента"""
+    id: ID!
+  ): Client
+
+  """
+  Получить документы клиента.
+  Эквивалент REST: GET /clients/{id}/documents
+
+  Примечание: запрос добавлен как прямой аналог REST для миграции;
+  в целевом сценарии обычно используется client(id) { documents { ... } }.
+  """
+  clientDocuments(
+    """ID клиента"""
+    clientId: ID!
+  ): [Document!]!
+
+  """
+  Получить родственников клиента.
+  Эквивалент REST: GET /clients/{id}/relatives
+
+  Примечание: запрос добавлен как прямой аналог REST для миграции;
+  в целевом сценарии обычно используется client(id) { relatives { ... } }.
+  """
+  clientRelatives(
+    """ID клиента"""
+    clientId: ID!
+  ): [Relative!]!
+}
